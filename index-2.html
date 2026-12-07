@@ -1,0 +1,90 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Christmas Taboo</title><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#28604b,#102f27 70%);color:#fff4df;font-family:system-ui,sans-serif;min-height:100vh;text-align:center}main{max-width:620px;margin:auto;padding:28px 18px}h1{font-family:Georgia,serif;font-size:clamp(32px,7vw,52px);margin:8px 0;color:#f4d38b}p{margin:8px 0 20px}.orn{color:#e5c27b;letter-spacing:12px;font-size:24px}button{font:inherit;cursor:pointer;border:1px solid #d6b879;border-radius:10px;padding:12px 16px;background:#214d3d;color:#fff4df;touch-action:manipulation}button:focus-visible{outline:3px solid white}button.active{background:#e5c27b;color:#173c30;font-weight:bold}.levels,.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.levels button{flex:1;padding:10px 6px;min-width:65px}.card{background:#fff7e7;color:#173c30;border:2px solid #d6b879;border-radius:24px;padding:24px;margin:16px 0;box-shadow:0 12px 30px #0004}.small{font-size:12px;letter-spacing:2px;text-transform:uppercase}.word{font-family:Georgia,serif;font-size:clamp(30px,7vw,48px);font-weight:bold;margin:24px 0;overflow-wrap:anywhere}.taboo{background:#a3223d;color:white;border-radius:14px;padding:18px}.forbidden{font-size:27px;font-weight:600;margin:12px}.forbidden+ .forbidden{border-top:1px solid #ffffff55;padding-top:12px}.actions button{flex:1;font-weight:bold}.correct{background:#e5c27b;color:#173c30}.stats{display:flex;justify-content:space-around;margin:22px 0}.stats strong{display:block;font-size:24px}.muted{font-size:13px;color:#d8e2d9}.track{height:5px;background:#ffffff30;border-radius:5px;margin-top:12px;overflow:hidden}#bar{height:100%;background:#e5c27b;width:0}footer{margin-top:24px;font-size:12px;color:#d8e2d9}button:disabled{opacity:.45;cursor:default}</style></head><body><main><div class="orn" aria-hidden="true">❄ ✦ ❄ ✦ ❄</div><h1>Christmas Taboo</h1><p>Describe it. Don't say it. Guess it!</p><div class="levels" id="levels"><button data-level="all">All levels</button><button data-level="0">Easy</button><button data-level="1">Medium</button><button data-level="2">Challenging</button></div><div class="track"><div id="bar"></div></div><p id="progress" class="muted"></p><section class="card" aria-live="polite"><div class="small" id="difficulty"></div><div class="word" id="word"></div><div class="taboo" id="taboo"><div class="small">Do not say</div><div class="forbidden" id="t1"></div><div class="forbidden" id="t2"></div></div><p style="margin:16px 0 0;font-size:13px" id="hint">Explain the word in English without using the taboo words.</p></section><div class="actions"><button id="skip">Skip</button><button class="correct" id="correct">Correct!</button></div><div class="stats"><div><strong id="score">0</strong>Correct</div><div><strong id="skips">0</strong>Skipped</div><div><strong id="remaining">90</strong>Remaining</div></div><button id="restart">↻ Shuffle &amp; restart</button><footer>90 cards · A2–B2 · No repeats within a round</footer></main><script>
+const groups=[`Santa|presents|beard
+Reindeer|sleigh|Rudolph
+Snowman|carrot|snow
+Stocking|sock|fireplace
+Present|gift|unwrap
+Star|sky|tree
+Angel|wings|heaven
+Bell|ring|sound
+Candle|flame|light
+Chimney|roof|Santa
+Elf|Santa|helper
+Sleigh|reindeer|snow
+Snowflake|ice|white
+Scarf|neck|warm
+Gloves|hands|fingers
+Snowball|throw|snow
+Fireplace|fire|warm
+Turkey|bird|dinner
+Gingerbread|biscuit|ginger
+Chocolate|sweet|cocoa
+Ribbon|bow|present
+Card|message|send
+Christmas tree|green|decorations
+Family|parents|children
+Holiday|school|work
+Winter|cold|season
+Ice|water|frozen
+Midnight|night|twelve
+Toy|children|play
+Surprise|unexpected|secret`,`Bauble|tree|ball
+Tinsel|shiny|decoration
+Wreath|door|circle
+Mistletoe|kiss|plant
+Holly|berries|leaves
+Carol|song|sing
+Cracker|pull|bang
+Advent|calendar|December
+Wrapping|paper|gift
+Wishlist|want|presents
+Chocolates|box|sweet
+Cinnamon|spice|smell
+Pudding|dessert|Christmas
+Mince pie|fruit|pastry
+Feast|food|meal
+Leftovers|food|remaining
+Tradition|custom|every
+Celebration|party|occasion
+Guest|visitor|invite
+Invitation|party|ask
+Gathering|people|together
+Decorate|ornaments|tree
+Unwrap|paper|open
+Exchange|swap|gifts
+Donate|money|charity
+Chilly|cold|weather
+Frost|ice|morning
+Blizzard|snow|storm
+Cosy|comfortable|warm
+Festive|Christmas|celebration`,`Christmas Eve|December|evening
+Ornament|decoration|tree
+Gingerbread house|biscuit|build
+Snowstorm|weather|snow
+Sledging|hill|snow
+Icicle|ice|roof
+Frostbite|cold|skin
+North Pole|Santa|Arctic
+Nutcracker|nuts|wooden
+Snow globe|shake|glass
+Mittens|hands|gloves
+Snowboard|snow|sport
+Snowfall|white|sky
+Calendar|days|months
+Cinnamon stick|spice|smell
+Baking|oven|cake
+Cranberries|red|fruit
+Candy cane|sweet|striped
+Homemade|buy|kitchen
+Skating|ice|boots
+Hot chocolate|drink|cocoa
+Secret Santa|gift|anonymous
+Christmas market|stalls|shopping
+Snow angel|ground|wings
+Gingerbread man|biscuit|shape
+Christmas jumper|wear|sweater
+Pyjamas|sleep|night
+Marshmallow|soft|sweet
+Boxing Day|December|twenty-sixth
+Reunion|family|together`];const cards=groups.flatMap((g,l)=>g.split('\n').map(s=>({v:s.split('|'),l})));let deck=[],pos=0,score=0,skips=0,level='all';const $=id=>document.getElementById(id);function reset(l){level=l;deck=cards.filter(c=>l==='all'||c.l===Number(l));for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}pos=score=skips=0;document.querySelectorAll('[data-level]').forEach(b=>{b.classList.toggle('active',b.dataset.level===l);b.setAttribute('aria-pressed',String(b.dataset.level===l))});render()}function render(){const done=pos===deck.length;$('progress').textContent=done?'Round complete!':`Card ${pos+1} / ${deck.length}`;$('bar').style.width=100*pos/deck.length+'%';$('score').textContent=score;$('skips').textContent=skips;$('remaining').textContent=deck.length-pos;$('skip').disabled=$('correct').disabled=done;$('taboo').hidden=done;$('difficulty').textContent=done?'Well done!':['Easy','Medium','Challenging'][deck[pos].l];$('word').textContent=done?'Merry Christmas!':deck[pos].v[0];$('hint').textContent=done?`You guessed ${score} out of ${deck.length} cards.`:'Explain the word in English without using the taboo words.';if(!done){$('t1').textContent=deck[pos].v[1];$('t2').textContent=deck[pos].v[2]}}document.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>reset(b.dataset.level));$('skip').onclick=()=>{if(pos<deck.length){skips++;pos++;render()}};$('correct').onclick=()=>{if(pos<deck.length){score++;pos++;render()}};$('restart').onclick=()=>reset(level);reset('all');</script></body></html>
